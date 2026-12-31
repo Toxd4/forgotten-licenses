@@ -6,7 +6,7 @@ Finds Microsoft 365 accounts that are disabled, expired or deleted on-premises, 
 
 Fictional data from the built-in demo.
 
-> **Version 0.9.0:** tested with simulated Graph and Active Directory data, not yet confirmed in a production tenant. Check a few results by hand, and please [open an issue](https://github.com/Toxd4/forgotten-licenses/issues) if something is off.
+> The cloud check has been run successfully in a production tenant. The comparison with Active Directory has only been tested with simulated data so far, so check a few of those results by hand. Something off? Please [open an issue](https://github.com/Toxd4/forgotten-licenses/issues).
 
 ## Why not just filter for disabled users?
 
@@ -17,7 +17,7 @@ Fictional data from the built-in demo.
 
 ## Quick start
 
-Download both `.ps1` files into one folder. Then try it without a tenant:
+Download the ZIP file from the [latest release](https://github.com/Toxd4/forgotten-licenses/releases/latest) and extract it. Then try it without a tenant:
 
 ```powershell
 .\Start-Gui.ps1 -Demo
@@ -78,6 +78,7 @@ Without a reachable domain you still get the cloud results, plus a warning about
 |---|---|
 | `Find-ForgottenLicense.ps1` | Does all the work. Runs on its own, for example in a scheduled report |
 | `Start-Gui.ps1` | Optional window: enter tenant and prices, sort the result, save it as CSV |
+| `license-names.csv` | Product names by SKU ID, from [Microsoft's public list](https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference) (December 2026). Optional |
 
 ## Parameters
 
@@ -85,7 +86,7 @@ Without a reachable domain you still get the cloud results, plus a warning about
 |---|---|
 | `-TenantId` | Tenant ID or domain |
 | `-SharedMailbox` | UPNs to rate as `Review` |
-| `-Price` | Monthly price per SKU part number |
+| `-Price` | Monthly price per SKU part number. The `Sku` column shows the part numbers |
 | `-ExcludeSku` | SKUs to ignore, default: common free licenses |
 | `-SkipActiveDirectory` | Cloud only |
 | `-Demo` | Fictional data, no sign-in |

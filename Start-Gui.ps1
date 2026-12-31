@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Small window for Find-ForgottenLicense.ps1. Both files must be in the same folder.
+    Small window for Find-ForgottenLicense.ps1. Keep all files in the same folder.
 
 .DESCRIPTION
     The window only collects the input and shows the result. All checks are done by Find-ForgottenLicense.ps1.
@@ -22,7 +22,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Forgotten Licenses" Width="1250" Height="560" MinWidth="820" MinHeight="460" WindowStartupLocation="CenterScreen"
+        Title="Forgotten Licenses" Width="1290" Height="560" MinWidth="820" MinHeight="460" WindowStartupLocation="CenterScreen"
         Background="#F6F7F9" Foreground="#1B2430" FontFamily="Segoe UI" FontSize="13.5">
   <Window.Resources>
     <Style TargetType="Button">
@@ -87,6 +87,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <DataGridTextColumn Header="Assigned" Binding="{Binding Assignment}" ElementStyle="{StaticResource Cell}"/>
         <DataGridTextColumn Header="Last sign-in" Binding="{Binding LastSignIn, StringFormat=yyyy-MM-dd}" ElementStyle="{StaticResource Cell}"/>
         <DataGridTextColumn Header="Per month" Binding="{Binding MonthlyCost, StringFormat=0.00}" ElementStyle="{StaticResource Number}"/>
+        <DataGridTextColumn Header="SKU (for prices)" Binding="{Binding Sku}" ElementStyle="{StaticResource Cell}"/>
       </DataGrid.Columns>
     </DataGrid>
   </DockPanel>
@@ -106,7 +107,7 @@ function ConvertTo-PriceTable([string]$Text) {
 # A DataTable sorts and binds reliably, PowerShell objects do not
 function ConvertTo-Table($Rows) {
     $t = New-Object Data.DataTable
-    foreach ($c in 'Rating', 'Reason', 'Name', 'Account', 'Licenses', 'Assignment', 'Source') { [void]$t.Columns.Add($c, [string]) }
+    foreach ($c in 'Rating', 'Reason', 'Name', 'Account', 'Licenses', 'Assignment', 'Source', 'Sku') { [void]$t.Columns.Add($c, [string]) }
     [void]$t.Columns.Add('LastSignIn', [datetime]); [void]$t.Columns.Add('MonthlyCost', [decimal])
     foreach ($r in $Rows) {
         $n = $t.NewRow()

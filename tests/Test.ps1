@@ -33,6 +33,15 @@ Check 'Unreadable AD does not report everybody as deleted' ((Short $r) -eq 'eA,f
 $r = Compare-LicenseHolder @common -AdDomain $null -AdAccount @()
 Check 'Works without AD' ((Short $r) -eq 'eA,fA,hR')
 
+$names = Get-LicenseName (Join-Path $PSScriptRoot '..\license-names.csv')
+$gone = U m $false $null @('4ef96642-f096-40de-a3e9-d83fb2f90211', '1', '00000000-0000-0000-0000-000000000009')
+$r = Compare-LicenseHolder -Sku $sku -User $gone -LicenseName $names -Price @{ SPB = 5 }
+Check 'Product names, also without a subscription; unknown stays readable' ($r.Rows[0].Licenses -eq
+    'Microsoft Defender for Office 365 (Plan 1), SPB, 00000000-0000-0000-0000-000000000009' -and $r.Rows[0].Sku -like 'ATP_ENTERPRISE, SPB*' -and $r.Rows[0].MonthlyCost -eq 5)
+$r = Compare-LicenseHolder -Sku $sku -User $gone -LicenseName $names -Price @{} -ExcludeSku 'ATP_ENTERPRISE'
+Check 'Excluding works by part number' ($r.Rows[0].Licenses -notlike '*Defender*')
+Check 'Missing name list is not an error' ((Get-LicenseName 'missing.csv' 3>$null).Count -eq 0)
+
 # Paging and the fallback without Entra ID P1. Anything but GET fails.
 function Invoke-MgGraphRequest { param($Method, $Uri, $OutputType)
     if ($Method -ne 'GET') { throw 'Only GET is allowed' }
@@ -43,7 +52,7 @@ $u = @(Get-EntraUser -WarningAction SilentlyContinue 3>$null)
 Check 'Loads all pages, also without sign-in data' (($u -join ',') -eq '1,2')
 
 $d = @(& $script -Demo)
-Check 'Demo' ($d.Count -eq 5 -and @($d | Where-Object Rating -eq 'Alert').Count -eq 4)
+Check 'Demo' ($d.Count -eq 5 -and @($d | Where-Object Rating -eq 'Alert').Count -eq 4 -and $d[0].Licenses -eq 'Microsoft 365 Business Premium')
 
 Check 'Demo with two dashes' (@(& $script --demo).Count -eq 5)
 $message = ''; try { & $script --help } catch { $message = [string]$_ }

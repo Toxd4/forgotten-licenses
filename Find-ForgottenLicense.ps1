@@ -38,7 +38,8 @@
     .\Find-ForgottenLicense.ps1 -TenantId contoso.com -Price @{ SPB = 20.60 } | Export-Csv report.csv -NoTypeInformation
 
 .OUTPUTS
-    One object per account: Rating, Reason, Name, Account, Licenses, Assignment, Source, LastSignIn, MonthlyCost
+    One object per account: Rating, Reason, Name, Account, Licenses, Assignment, Source, LastSignIn, MonthlyCost, Sku
+    Licenses holds the product names, Sku the part numbers used by -Price and -ExcludeSku.
 
 .LINK
     https://stacklog.net
@@ -55,7 +56,7 @@ param(
 )
 
 # Shown in the window. Raise it with every release.
-$ForgottenLicensesVersion = '0.9.0'
+$ForgottenLicensesVersion = '1.0.0'
 
 # Single place for Graph requests. Only GET, on purpose.
 function Invoke-GraphGet([string]$Uri) {
@@ -69,6 +70,14 @@ function Get-GraphAll([string]$Uri) {
         $page.value
         $Uri = $page.'@odata.nextLink'
     }
+}
+
+# Product names from Microsoft's public list, by SKU ID. Without the file, the report shows the part numbers.
+function Get-LicenseName([string]$Path) {
+    $names = @{}
+    if (Test-Path -LiteralPath $Path) { Import-Csv -LiteralPath $Path -Encoding UTF8 | ForEach-Object { $names[$_.SkuId] = $_ } }
+    else { Write-Warning "license-names.csv not found next to the script. Showing part numbers instead of product names." }
+    $names
 }
 
 function Get-EntraUser {
@@ -124,10 +133,11 @@ function Get-AdState($Account, [datetime]$Now) {
 
 # The comparison itself. Takes plain data, so it can be tested without a tenant.
 function Compare-LicenseHolder {
-    param($Sku, $User, $AdDomain, $AdAccount, [string[]]$SharedMailbox, [hashtable]$Price, [string[]]$ExcludeSku,
+    param($Sku, $User, $AdDomain, $AdAccount, [hashtable]$LicenseName = @{}, [string[]]$SharedMailbox, [hashtable]$Price, [string[]]$ExcludeSku,
         [datetime]$Now = (Get-Date))
 
     $skuName = @{}; foreach ($s in $Sku) { $skuName[[string]$s.skuId] = [string]$s.skuPartNumber }
+    $productName = @{}   # part number -> product name
     $adBySid = @{}; foreach ($a in $AdAccount) { $adBySid[$a.Sid] = $a }
     # An empty result means "not readable", not "everybody was deleted"
     $adUsable = $AdDomain -and $adBySid.Count -gt 0
@@ -135,7 +145,11 @@ function Compare-LicenseHolder {
 
     $rows = foreach ($u in $User) {
         $names = @($u.assignedLicenses | Where-Object { $_ } | ForEach-Object {
-                if ($skuName.ContainsKey([string]$_.skuId)) { $skuName[[string]$_.skuId] } else { [string]$_.skuId }
+                $id = [string]$_.skuId
+                # A license whose subscription is gone is missing in the tenant's own list
+                if (-not $skuName.ContainsKey($id)) { $skuName[$id] = if ($LicenseName.ContainsKey($id)) { $LicenseName[$id].Sku } else { $id } }
+                if ($LicenseName.ContainsKey($id)) { $productName[$skuName[$id]] = $LicenseName[$id].Name }
+                $skuName[$id]
             } | Where-Object { $_ -notin $ExcludeSku })
         if (-not $names.Count) { continue }
 
@@ -177,11 +191,12 @@ function Compare-LicenseHolder {
             Reason      = $reason
             Name        = [string]$u.displayName
             Account     = [string]$u.userPrincipalName
-            Licenses    = $names -join ', '
+            Licenses    = @($names | ForEach-Object { if ($productName.ContainsKey($_)) { $productName[$_] } else { $_ } }) -join ', '
             Assignment  = $assignment
             Source      = if ($u.onPremisesSyncEnabled) { 'Active Directory' } else { 'Cloud' }
             LastSignIn  = if ($lastSignIn) { [datetime]$lastSignIn } else { $null }
             MonthlyCost = if ($priced.Count) { [decimal]($priced | ForEach-Object { $Price[$_] } | Measure-Object -Sum).Sum } else { $null }
+            Sku         = $names -join ', '
         }
     }
     [pscustomobject]@{ Rows = @($rows | Sort-Object Rating, Reason, Name); Checked = $checked; Unchecked = $unchecked }
@@ -190,7 +205,7 @@ function Compare-LicenseHolder {
 # Fictional company, same shape as the real answers.
 function Get-DemoData {
     $user = {
-        param($name, $enabled, $rid, $days, $sku = 'a', $group)
+        param($name, $enabled, $rid, $days, $sku = 'cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46', $group)
         [pscustomobject]@{
             displayName = $name; userPrincipalName = ($name.ToLower().Replace(' ', '.') + '@contoso.com'); accountEnabled = $enabled
             assignedLicenses = @([pscustomobject]@{ skuId = $sku })
@@ -201,9 +216,9 @@ function Get-DemoData {
     }
     $never = [long]::MaxValue; $lastMonth = (Get-Date).AddDays(-30).ToFileTimeUtc()
     @{
-        Sku       = @([pscustomobject]@{ skuId = 'a'; skuPartNumber = 'SPB' }, [pscustomobject]@{ skuId = 'b'; skuPartNumber = 'EXCHANGESTANDARD' })
-        User      = @((& $user 'Anna Berg' $true 1101 0), (& $user 'Lea Brandt' $true 1102 41), (& $user 'Paul Winter' $false 1103 60 'a' 'g'),
-            (& $user 'Tom Alt' $true 1104 33), (& $user 'Mira Scholz' $false $null 120), (& $user 'Info' $false $null 400 'b'))
+        Sku       = @([pscustomobject]@{ skuId = 'cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46'; skuPartNumber = 'SPB' }, [pscustomobject]@{ skuId = '4b9405b0-7788-4568-add1-99614e613b69'; skuPartNumber = 'EXCHANGESTANDARD' })
+        User      = @((& $user 'Anna Berg' $true 1101 0), (& $user 'Lea Brandt' $true 1102 41), (& $user 'Paul Winter' $false 1103 60 'cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46' 'g'),
+            (& $user 'Tom Alt' $true 1104 33), (& $user 'Mira Scholz' $false $null 120), (& $user 'Info' $false $null 400 '4b9405b0-7788-4568-add1-99614e613b69'))
         AdDomain  = [pscustomobject]@{ Name = 'contoso.local'; Sid = 'S-1-5-21-1-2-3' }
         AdAccount = @([pscustomobject]@{ Sid = 'S-1-5-21-1-2-3-1101'; Uac = 512; Expires = $never },
             [pscustomobject]@{ Sid = 'S-1-5-21-1-2-3-1102'; Uac = 514; Expires = $never },
@@ -257,7 +272,8 @@ else {
     }
 }
 
-$result = Compare-LicenseHolder @data -SharedMailbox $SharedMailbox -Price $Price -ExcludeSku $ExcludeSku
+$licenseName = Get-LicenseName (Join-Path $PSScriptRoot 'license-names.csv')
+$result = Compare-LicenseHolder @data -LicenseName $licenseName -SharedMailbox $SharedMailbox -Price $Price -ExcludeSku $ExcludeSku
 # Say what was not checked instead of hiding it
 if ($result.Unchecked) {
     Write-Warning ("$($result.Unchecked) synced account(s) were not compared with Active Directory. " +
