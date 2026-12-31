@@ -23,7 +23,12 @@
         if (-not $found) {
             Write-Host "The module $module from Microsoft is missing. The demo works without it, a real check does not."
             if ((Read-Host 'Install it for your Windows account now? (y/n)') -match '^[yj]') {
-                & $shell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; [void](Install-PackageProvider NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force); Install-Module $module -Repository PSGallery -Scope CurrentUser -Force"
+                $install = @(
+                    "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'"
+                    '[void](Install-PackageProvider NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force)'
+                    "Install-Module $module -Repository PSGallery -Scope CurrentUser -Force"
+                ) -join '; '
+                & $shell -NoProfile -ExecutionPolicy Bypass -Command $install
             }
         }
         Write-Host 'Keep this window open while you use the tool.'

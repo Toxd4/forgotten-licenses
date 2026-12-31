@@ -109,11 +109,9 @@ Without a reachable domain you still get the cloud results, plus a warning about
 
 **Removing the license starts a 30-day clock. After that the mailbox is deleted** ([Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365/admin/add-users/remove-former-employee)). If you still need the mail, convert the mailbox to a shared mailbox first. Up to 50 GB it needs no license, unless you use features such as an archive.
 
-## Is it safe?
+## Security
 
-- Only GET requests to Microsoft Graph, only searches in Active Directory. A test checks for that.
-- The sign-in is valid for this PowerShell process only, and the script signs out when it is done.
-- Nothing is sent anywhere except to Microsoft Graph and your own domain controller.
+Only GET requests to Microsoft Graph and only searches in Active Directory. The sign-in is valid for this PowerShell process only.
 
 ## Limits
 
@@ -128,8 +126,6 @@ Without a reachable domain you still get the cloud results, plus a warning about
 powershell -ExecutionPolicy Bypass -File tests\Test.ps1
 powershell -ExecutionPolicy Bypass -File tests\Test-Gui.ps1
 ```
-
-They run without a tenant, a domain or extra modules.
 
 ## License
 
