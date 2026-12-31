@@ -1,0 +1,121 @@
+# Forgotten Licenses
+
+Finds Microsoft 365 accounts that are disabled, expired or deleted on-premises, but **still hold a paid license**. A read-only PowerShell script with an optional small window.
+
+![Window with five fictional accounts that still hold a license](docs/gui.png)
+
+Fictional data from the built-in demo.
+
+> **Version 0.9.0:** tested with simulated Graph and Active Directory data, not yet confirmed in a production tenant. Check a few results by hand, and please [open an issue](https://github.com/Toxd4/forgotten-licenses/issues) if something is off.
+
+## Why not just filter for disabled users?
+
+- **Expired AD accounts stay active in the cloud.** Entra Connect does not sync `accountExpires` ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-password-hash-synchronization)). Someone whose account expired months ago may still be able to sign in to Microsoft 365.
+- **Sync problems hide disabled accounts.** The script compares the cloud with your AD and warns if the last sync is more than 3 hours old.
+- **Group-based licenses cannot be removed from the user.** The report shows whether a license comes from a group.
+- **Shared mailboxes are not a mistake.** Their account should be disabled, and some of them need a license. They are rated `Review`, not `Alert`.
+
+## Quick start
+
+Download both `.ps1` files into one folder. Then try it without a tenant:
+
+```powershell
+.\Start-Gui.ps1 -Demo
+```
+
+Or without the window:
+
+```powershell
+.\Find-ForgottenLicense.ps1 -Demo | Format-Table
+```
+
+Run it for real, in the window or in the console:
+
+```powershell
+Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
+.\Start-Gui.ps1
+.\Find-ForgottenLicense.ps1 -TenantId contoso.com | Format-Table
+```
+
+With prices, as a CSV file:
+
+```powershell
+.\Find-ForgottenLicense.ps1 -TenantId contoso.com -Price @{ SPB = 20.60; EXCHANGESTANDARD = 3.70 } |
+    Export-Csv report.csv -NoTypeInformation
+```
+
+If Windows blocks the downloaded script, read it first, then run `Unblock-File .\*.ps1`.
+
+### Tell it about shared mailboxes
+
+Graph does not list mailbox types, so export them once. Use a separate PowerShell window, because the Exchange and Graph modules can conflict:
+
+```powershell
+Connect-ExchangeOnline
+Get-EXOMailbox -ResultSize Unlimited -RecipientTypeDetails SharedMailbox, RoomMailbox, EquipmentMailbox |
+    Select-Object UserPrincipalName | Export-Csv shared.csv -NoTypeInformation
+```
+
+```powershell
+.\Find-ForgottenLicense.ps1 -SharedMailbox (Import-Csv shared.csv).UserPrincipalName
+```
+
+## Requirements
+
+| What | Needed for |
+|---|---|
+| Windows PowerShell 5.1 | everything |
+| `Microsoft.Graph.Authentication` | everything except `-Demo` |
+| Graph scopes `User.Read.All`, `LicenseAssignment.Read.All`, `Organization.Read.All`, `AuditLog.Read.All` (delegated, admin consent) | reading users, licenses, sync state and last sign-in |
+| Entra ID P1 or P2 | the `LastSignIn` column only |
+| A PC in the domain, signed in with a domain account | the on-premises comparison only |
+
+Without a reachable domain you still get the cloud results, plus a warning about how many accounts were not compared.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `Find-ForgottenLicense.ps1` | Does all the work. Runs on its own, for example in a scheduled report |
+| `Start-Gui.ps1` | Optional window: enter tenant and prices, sort the result, save it as CSV |
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `-TenantId` | Tenant ID or domain |
+| `-SharedMailbox` | UPNs to rate as `Review` |
+| `-Price` | Monthly price per SKU part number |
+| `-ExcludeSku` | SKUs to ignore, default: common free licenses |
+| `-SkipActiveDirectory` | Cloud only |
+| `-Demo` | Fictional data, no sign-in |
+
+## Before you remove a license
+
+**Removing the license starts a 30-day clock. After that the mailbox is deleted** ([Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365/admin/add-users/remove-former-employee)). If you still need the mail, convert the mailbox to a shared mailbox first. Up to 50 GB it needs no license, unless you use features such as an archive.
+
+## Is it safe?
+
+- Only GET requests to Microsoft Graph, only searches in Active Directory. A test checks for that.
+- The sign-in is valid for this PowerShell process only, and the script signs out when it is done.
+- Nothing is sent anywhere except to Microsoft Graph and your own domain controller.
+
+## Limits
+
+- Checks the domain of the signed-in Windows account, not a whole forest. Accounts from other domains are counted in the warning.
+- `not found` can also mean that your account may not read that OU, so it is rated `Review`.
+- Temporary lockouts after wrong passwords are ignored.
+- Accounts that were already deleted in Entra ID are not listed.
+
+## Tests
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests\Test.ps1
+powershell -ExecutionPolicy Bypass -File tests\Test-Gui.ps1
+```
+
+They run without a tenant, a domain or extra modules.
+
+## License
+
+[MIT](LICENSE). More Microsoft 365 notes on [stacklog.net](https://stacklog.net/en/).
