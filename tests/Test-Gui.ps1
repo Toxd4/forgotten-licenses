@@ -1,6 +1,7 @@
 # Tests for Start-Gui.ps1. Opens the window for a moment, uses the demo data only.
-# With -Picture <file> it also saves a screenshot for the README.
+# With -Picture <folder> it also saves the screenshots for the README.
 param([string]$Picture)
+$ErrorActionPreference = 'Stop'   # an unexpected error must not end in ALL OK
 $failed = 0
 function Check($Name, $Ok) { if (-not $Ok) { $script:failed++ }; "$(if ($Ok) { 'ok    ' } else { 'FAILED' }) $Name" }
 . (Join-Path $PSScriptRoot '..\Start-Gui.ps1')
@@ -21,6 +22,20 @@ Check 'Wrong price gives a hint' ($m -like "*'SPB 20'*")
 Check 'No formulas in the CSV file' ((Protect-Cell '=1+1') -eq "'=1+1" -and (Protect-Cell 'Anna') -eq 'Anna')
 
 $w = New-MainWindow; $w.Show()
+Check 'Starts with the theme of Windows' ($state.Theme -eq (Get-WindowsTheme))
+$before = $state.Theme; Click Theme; $middle = $state.Theme; $back = $w.Background.Color.ToString(); Click Theme
+Check 'Switch changes the theme and back' ($before -ne $middle -and $state.Theme -eq $before -and $w.Background.Color.ToString() -ne $back)
+Check 'Both themes have the same colors' (-not (Compare-Object @($themes.Light.Keys) @($themes.Dark.Keys)))
+function Light([string]$Hex) {
+    $c = [Windows.Media.ColorConverter]::ConvertFromString($Hex)
+    $v = $c.R, $c.G, $c.B | ForEach-Object { $s = $_ / 255; if ($s -le 0.03928) { $s / 12.92 } else { [Math]::Pow(($s + 0.055) / 1.055, 2.4) } }
+    0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2] }
+foreach ($n in $themes.Keys) {
+    $c = $themes[$n]; $weak = foreach ($pair in 'Text Back', 'Text Surface', 'Text Head', 'Text Selected', 'Muted Back', 'Muted Surface', 'Alert Surface', 'Accent Back', 'OnAccent Accent') {
+        $a, $b = $pair -split ' '; $l = @((Light $c[$a]), (Light $c[$b]) | Sort-Object)
+        if (($l[1] + 0.05) / ($l[0] + 0.05) -lt 4.5) { $pair } }
+    Check "$n theme is readable (contrast 4.5:1) $weak" (-not $weak)
+}
 Check 'Version is shown' ($ui.Version.Text -match '^v\d+\.\d+\.\d+$')
 Click Run
 Check 'Empty tenant: hint instead of sign-in' ($ui.Status.Text -like '*enter the tenant*' -and -not $state.Shell)
@@ -32,7 +47,8 @@ Check 'Busy while running' (-not $ui.Run.IsEnabled)
 Wait-Ui { -not $state.Shell }
 Check 'Demo fills the list' ($ui.List.Items.Count -eq 5 -and $ui.Export.IsEnabled -and $ui.Run.IsEnabled)
 Check 'Status sums up alerts only' ($ui.Status.Text -like '4 to act on, 1 to review. Alerts cost 80.00*')
-if ($Picture) {
+if ($Picture) { foreach ($n in 'Light', 'Dark') {
+    Set-Theme $n
     $ui.Tenant.Text = ''; $e = $w.Content; Wait-Ui { $true }
     # Twice the size, so the picture stays sharp on high-resolution screens
     $width = $e.ActualWidth + 40; $height = $e.ActualHeight + 28
@@ -40,8 +56,8 @@ if ($Picture) {
     $v = New-Object Windows.Media.DrawingVisual; $dc = $v.RenderOpen()
     $dc.DrawRectangle($w.Background, $null, (New-Object Windows.Rect 0, 0, $width, $height)); $dc.Close(); $bmp.Render($v); $bmp.Render($e)
     $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
-    $f = [IO.File]::Create($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Picture)); $enc.Save($f); $f.Close()
-}
+    $f = [IO.File]::Create($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $Picture "gui-$($n.ToLower()).png"))); $enc.Save($f); $f.Close()
+} }
 Start-Check @{ TenantId = '--help' }
 Wait-Ui { -not $state.Shell }
 Check 'Errors are shown, window stays usable' ($ui.Status.Text -like 'Not finished:*single dash*' -and $ui.Run.IsEnabled -and $ui.List.Items.Count -eq 0)

@@ -1,4 +1,5 @@
 # Tests for Find-ForgottenLicense.ps1. No tenant, no domain and no extra module needed.
+$ErrorActionPreference = 'Stop'   # an unexpected error must not end in ALL OK
 $failed = 0
 function Check($Name, $Ok) { if (-not $Ok) { $script:failed++ }; "$(if ($Ok) { 'ok    ' } else { 'FAILED' }) $Name" }
 $script = Join-Path $PSScriptRoot '..\Find-ForgottenLicense.ps1'

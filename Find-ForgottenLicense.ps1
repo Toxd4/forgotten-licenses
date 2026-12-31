@@ -56,7 +56,7 @@ param(
 )
 
 # Shown in the window. Raise it with every release.
-$ForgottenLicensesVersion = '1.0.0'
+$ForgottenLicensesVersion = '1.1.0'
 
 # Single place for Graph requests. Only GET, on purpose.
 function Invoke-GraphGet([string]$Uri) {

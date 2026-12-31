@@ -23,34 +23,48 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Forgotten Licenses" Width="1290" Height="560" MinWidth="820" MinHeight="460" WindowStartupLocation="CenterScreen"
-        Background="#F6F7F9" Foreground="#1B2430" FontFamily="Segoe UI" FontSize="13.5">
+        Background="{DynamicResource Back}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="13.5">
   <Window.Resources>
     <Style TargetType="Button">
-      <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#1B2430"/>
-      <Setter Property="BorderBrush" Value="#8A94A3"/><Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="Padding" Value="14,7"/>
       <Setter Property="Margin" Value="8,0,0,0"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
         <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger>
-          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#1B2430"/><Setter TargetName="B" Property="BorderThickness" Value="2"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Text}"/><Setter TargetName="B" Property="BorderThickness" Value="2"/></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.45"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style TargetType="TextBox"><Setter Property="Padding" Value="6,6"/><Setter Property="BorderBrush" Value="#8A94A3"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
-    <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="Foreground" Value="#4A5565"/><Setter Property="FontSize" Value="12.5"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
+    <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Style>
+    <Style x:Key="Thumb" TargetType="Thumb"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+      <Border Background="{DynamicResource Border}" CornerRadius="4" Margin="3"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="14"/><Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="{DynamicResource Head}">
+        <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb Style="{StaticResource Thumb}"/></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter>
+      <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="14"/><Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="{DynamicResource Head}">
+          <Track x:Name="PART_Track"><Track.Thumb><Thumb Style="{StaticResource Thumb}"/></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="CaretBrush" Value="{DynamicResource Text}"/><Setter Property="Padding" Value="6,6"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+    <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
   </Window.Resources>
   <DockPanel Margin="20,16,20,12">
     <StackPanel DockPanel.Dock="Top">
-      <TextBlock Text="Forgotten Licenses" FontSize="22" FontWeight="SemiBold"/>
-      <TextBlock Text="Disabled or expired accounts that still hold a paid Microsoft 365 license. Read-only." Foreground="#4A5565" Margin="0,2,0,14"/>
+      <DockPanel>
+        <Button x:Name="Theme" DockPanel.Dock="Right" VerticalAlignment="Top"/>
+        <TextBlock Text="Forgotten Licenses" FontSize="22" FontWeight="SemiBold"/>
+      </DockPanel>
+      <TextBlock Text="Disabled or expired accounts that still hold a paid Microsoft 365 license. Read-only." Foreground="{DynamicResource Muted}" Margin="0,2,0,14"/>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel><TextBlock Style="{StaticResource Caption}" Text="Tenant (domain or ID)"/><TextBox x:Name="Tenant" AutomationProperties.Name="Tenant"/></StackPanel>
         <StackPanel Grid.Column="1" Margin="12,0,0,0"><TextBlock Style="{StaticResource Caption}" Text="Monthly prices, optional: SPB = 20.60; EXCHANGESTANDARD = 3.70"/><TextBox x:Name="Prices" AutomationProperties.Name="Monthly prices"/></StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,0,0">
-          <Button x:Name="Run" Content="Check tenant" IsDefault="True" Background="#0B5C74" BorderBrush="#0B5C74" Foreground="White" FontWeight="SemiBold"/>
+          <Button x:Name="Run" Content="Check tenant" IsDefault="True" Background="{DynamicResource Accent}" BorderBrush="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}" FontWeight="SemiBold"/>
           <Button x:Name="DemoRun" Content="Show demo"/>
         </StackPanel>
       </Grid>
@@ -58,24 +72,24 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
         <Button x:Name="Export" Content="Save as CSV" DockPanel.Dock="Right" IsEnabled="False"/>
         <CheckBox x:Name="UseAd" IsChecked="True" VerticalAlignment="Center" Content="Compare with Active Directory" ToolTip="Works on a PC in the domain, signed in with a domain account."/>
         <Button x:Name="Shared" Content="Load shared mailboxes" Margin="18,0,0,0" ToolTip="CSV file with the column UserPrincipalName. These accounts are rated Review instead of Alert."/>
-        <TextBlock x:Name="SharedInfo" Foreground="#4A5565" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        <TextBlock x:Name="SharedInfo" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
       </DockPanel>
     </StackPanel>
     <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-      <TextBlock DockPanel.Dock="Right" Foreground="#4A5565" VerticalAlignment="Bottom" Margin="20,0,0,0">
-        <Run x:Name="Version"/><Run Text=" &#183; "/><Hyperlink x:Name="Link" Foreground="#0B5C74">GitHub</Hyperlink></TextBlock>
+      <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="20,0,0,0">
+        <Run x:Name="Version"/><Run Text=" &#183; "/><Hyperlink x:Name="Link" Foreground="{DynamicResource Accent}">GitHub</Hyperlink></TextBlock>
       <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
     </DockPanel>
-    <DataGrid x:Name="List" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-              HorizontalGridLinesBrush="#E3E7EC" Background="White" BorderBrush="#C9D0D9" RowHeight="34" RowBackground="White"
+    <DataGrid x:Name="List" AutoGenerateColumns="False" IsReadOnly="True" Foreground="{DynamicResource Text}" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+              HorizontalGridLinesBrush="{DynamicResource Line}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" RowHeight="34" RowBackground="{DynamicResource Surface}"
               CanUserAddRows="False" AutomationProperties.Name="Result">
       <DataGrid.Resources>
-        <Style TargetType="DataGridColumnHeader"><Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="#EBEEF2"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="#C9D0D9"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
+        <Style TargetType="DataGridColumnHeader"><Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="{DynamicResource Head}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
         <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/>
-          <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#D5E8EE"/><Setter Property="Foreground" Value="#1B2430"/></Trigger></Style.Triggers></Style>
+          <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource Selected}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger></Style.Triggers></Style>
         <Style x:Key="Cell" TargetType="TextBlock"><Setter Property="Margin" Value="10,0"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
-        <Style x:Key="Rate" TargetType="TextBlock" BasedOn="{StaticResource Cell}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#4A5565"/>
-          <Style.Triggers><DataTrigger Binding="{Binding Rating}" Value="Alert"><Setter Property="Foreground" Value="#B3261E"/></DataTrigger></Style.Triggers></Style>
+        <Style x:Key="Rate" TargetType="TextBlock" BasedOn="{StaticResource Cell}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+          <Style.Triggers><DataTrigger Binding="{Binding Rating}" Value="Alert"><Setter Property="Foreground" Value="{DynamicResource Alert}"/></DataTrigger></Style.Triggers></Style>
         <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource Cell}"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
       </DataGrid.Resources>
       <DataGrid.Columns>
@@ -93,6 +107,44 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
   </DockPanel>
 </Window>
 '@
+
+# Colors of both themes. The window refers to them by name.
+$themes = @{
+    Light = @{ Back = '#F6F7F9'; Surface = '#FFFFFF'; Text = '#1B2430'; Muted = '#4A5565'; Border = '#7D8796'; Line = '#E3E7EC'; Edge = '#C9D0D9'
+        Head = '#EBEEF2'; Selected = '#D5E8EE'; Alert = '#B3261E'; Accent = '#0B5C74'; OnAccent = '#FFFFFF' }
+    Dark  = @{ Back = '#14181D'; Surface = '#1D232A'; Text = '#E6EAEF'; Muted = '#A3AEBB'; Border = '#7A8694'; Line = '#2A323B'; Edge = '#39434E'
+        Head = '#252C35'; Selected = '#1F4352'; Alert = '#FF8A80'; Accent = '#7CC4DA'; OnAccent = '#0B1A20' }
+}
+
+# Theme chosen in Windows. Light if Windows does not say.
+function Get-WindowsTheme {
+    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+    if ((Get-ItemProperty $key -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 0) { 'Dark' } else { 'Light' }
+}
+
+function Set-Theme([string]$Name) {
+    $state.Theme = $Name
+    foreach ($c in $themes[$Name].GetEnumerator()) {
+        $brush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($c.Value))
+        $ui.Window.Resources[$c.Key] = $brush.PSObject.BaseObject   # WPF rejects the wrapper PowerShell puts around objects
+    }
+    $ui.Theme.Content = if ($Name -eq 'Dark') { 'Light mode' } else { 'Dark mode' }
+    Set-TitleBar
+}
+
+# The title bar belongs to Windows and has to be asked. Older versions ignore this, then it simply stays light.
+function Set-TitleBar {
+    $handle = (New-Object Windows.Interop.WindowInteropHelper $ui.Window).Handle
+    if ($handle -eq [IntPtr]::Zero) { return }
+    try {
+        if (-not ('ForgottenLicenses.Dwm' -as [type])) {
+            Add-Type -Namespace ForgottenLicenses -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);'
+        }
+        $dark = [int]($state.Theme -eq 'Dark')
+        [void][ForgottenLicenses.Dwm]::DwmSetWindowAttribute($handle, 20, [ref]$dark, 4)
+    }
+    catch { Write-Verbose "Title bar: $_" }
+}
 
 # "SPB = 20.60; EXCHANGESTANDARD = 3,70" becomes a hashtable
 function ConvertTo-PriceTable([string]$Text) {
@@ -158,10 +210,13 @@ function Complete-Check {
 function New-MainWindow {
     $window = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $xaml))
     $script:ui = @{ Window = $window }
-    foreach ($n in 'Tenant', 'Prices', 'Run', 'DemoRun', 'UseAd', 'Shared', 'SharedInfo', 'Export', 'List', 'Status', 'Version', 'Link') { $ui[$n] = $window.FindName($n) }
+    foreach ($n in 'Tenant', 'Prices', 'Run', 'DemoRun', 'UseAd', 'Shared', 'SharedInfo', 'Export', 'List', 'Status', 'Version', 'Link', 'Theme') { $ui[$n] = $window.FindName($n) }
     $script:state = @{ Rows = @(); Mailboxes = @(); Shell = $null; Job = $null; Timer = New-Object Windows.Threading.DispatcherTimer }
     $state.Timer.Interval = [timespan]::FromMilliseconds(200)
     $state.Timer.Add_Tick({ Complete-Check })
+    Set-Theme (Get-WindowsTheme)
+    $window.Add_SourceInitialized({ Set-TitleBar })
+    $ui.Theme.Add_Click({ Set-Theme $(if ($state.Theme -eq 'Dark') { 'Light' } else { 'Dark' }) })
     # Child scope, so the parameters of the script do not overwrite ours
     $ui.Version.Text = 'v' + (& { . $core; $ForgottenLicensesVersion })
     $ui.Status.Text = 'Enter a tenant and check it, or look at the demo first.'

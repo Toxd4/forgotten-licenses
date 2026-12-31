@@ -2,7 +2,10 @@
 
 Finds Microsoft 365 accounts that are disabled, expired or deleted on-premises, but **still hold a paid license**. A read-only PowerShell script with an optional small window.
 
-![Window with five fictional accounts that still hold a license](docs/gui.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gui-dark.png">
+  <img src="docs/gui-light.png" alt="Window with five fictional accounts that still hold a license">
+</picture>
 
 Fictional data from the built-in demo.
 
@@ -77,7 +80,7 @@ Without a reachable domain you still get the cloud results, plus a warning about
 | File | Purpose |
 |---|---|
 | `Find-ForgottenLicense.ps1` | Does all the work. Runs on its own, for example in a scheduled report |
-| `Start-Gui.ps1` | Optional window: enter tenant and prices, sort the result, save it as CSV |
+| `Start-Gui.ps1` | Optional window: enter tenant and prices, sort the result, save it as CSV. Light and dark mode, starts with your Windows setting |
 | `license-names.csv` | Product names by SKU ID, from [Microsoft's public list](https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference) (December 2026). Optional |
 
 ## Parameters
