@@ -20,6 +20,16 @@ Fictional data from the built-in demo.
 
 ## Quick start
 
+Run it without installing anything, in PowerShell on Windows:
+
+```powershell
+irm https://raw.githubusercontent.com/Toxd4/forgotten-licenses/main/start.ps1 | iex
+```
+
+[start.ps1](start.ps1) loads the latest release into a temporary folder, opens the window and deletes the folder when you close it. If the Microsoft Graph module is missing, it asks before installing it. As with any `irm | iex` command, read the script first. Click **Show demo** to try it without a tenant.
+
+### Download it instead
+
 Download the ZIP file from the [latest release](https://github.com/Toxd4/forgotten-licenses/releases/latest) and extract it. Then try it without a tenant:
 
 ```powershell
@@ -81,6 +91,7 @@ Without a reachable domain you still get the cloud results, plus a warning about
 |---|---|
 | `Find-ForgottenLicense.ps1` | Does all the work. Runs on its own, for example in a scheduled report |
 | `Start-Gui.ps1` | Optional window: enter tenant and prices, sort the result, save it as CSV. Light and dark mode, starts with your Windows setting |
+| `start.ps1` | Loads the latest release and opens the window, for the one-line start |
 | `license-names.csv` | Product names by SKU ID, from [Microsoft's public list](https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference) (December 2026). Optional |
 
 ## Parameters
