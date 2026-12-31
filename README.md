@@ -9,8 +9,6 @@ Finds Microsoft 365 accounts that are disabled, expired or deleted on-premises, 
 
 Fictional data from the built-in demo.
 
-> The cloud check has been run successfully in a production tenant. The comparison with Active Directory has only been tested with simulated data so far, so check a few of those results by hand. Something off? Please [open an issue](https://github.com/Toxd4/forgotten-licenses/issues).
-
 ## Why not just filter for disabled users?
 
 - **Expired AD accounts stay active in the cloud.** Entra Connect does not sync `accountExpires` ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-password-hash-synchronization)). Someone whose account expired months ago may still be able to sign in to Microsoft 365.
