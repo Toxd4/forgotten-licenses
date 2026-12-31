@@ -26,6 +26,15 @@ irm https://raw.githubusercontent.com/Toxd4/forgotten-licenses/main/start.ps1 | 
 
 [start.ps1](start.ps1) loads the latest release into a temporary folder, opens the window and deletes the folder when you close it. If the Microsoft Graph module is missing, it asks before installing it. As with any `irm | iex` command, read the script first. Click **Show demo** to try it without a tenant.
 
+### Install it from the PowerShell Gallery
+
+```powershell
+Install-Module ForgottenLicenses -Scope CurrentUser
+Show-ForgottenLicense
+```
+
+`Show-ForgottenLicense` opens the window. `Find-ForgottenLicense` takes the same parameters as the script below. Package page: [ForgottenLicenses](https://www.powershellgallery.com/packages/ForgottenLicenses).
+
 ### Download it instead
 
 Download the ZIP file from the [latest release](https://github.com/Toxd4/forgotten-licenses/releases/latest) and extract it. Then try it without a tenant:

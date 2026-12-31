@@ -1,0 +1,36 @@
+# Publishes the module to the PowerShell Gallery when a GitHub release is published.
+# Started by hand, it only builds and checks. Needs the repository secret PSGALLERY_API_KEY.
+name: PowerShell Gallery
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gallery:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Microsoft Graph module
+        run: |
+          [void](Install-PackageProvider NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force)
+          Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -Force
+
+      - name: Build and check
+        run: .\gallery\publish.ps1
+
+      - name: Publish
+        if: github.event_name == 'release'
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: .\gallery\publish.ps1 -Publish -Tag $env:GITHUB_REF_NAME
